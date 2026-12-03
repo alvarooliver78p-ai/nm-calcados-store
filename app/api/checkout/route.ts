@@ -8,8 +8,12 @@ export async function POST(req: NextRequest) {
   let orderId: string | undefined;
   try {
     if (!hasExpectedOrigin(req)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
+    const auth = await getSupabaseServer().catch(()=>null);
+    const { data: authData } = auth ? await auth.auth.getUser() : { data: { user: null } };
+    const user = authData.user;
+    if (!user?.email) return NextResponse.json({ error: "Entre na sua conta para finalizar a compra." }, { status: 401 });
     const body = await req.json();
-    const email = String(body.email ?? "").trim().toLowerCase();
+    const email = user.email.trim().toLowerCase();
     const recipient = String(body.recipient ?? "").trim();
     const postalCode = String(body.postalCode ?? "").replace(/\D/g, "");
     const street = String(body.street ?? "").trim();
@@ -21,9 +25,7 @@ export async function POST(req: NextRequest) {
     const cleanItems = items.map((i:any)=>({variant_id:String(i.variantId),quantity:Number(i.quantity)}));
     if(cleanItems.some((i:any)=>!/^\w{8}-(\w{4}-){3}\w{12}$/.test(i.variant_id)||!Number.isInteger(i.quantity)||i.quantity<1||i.quantity>10)) return NextResponse.json({ error:"Itens inválidos." },{status:400});
     const supabase = getSupabaseAdmin();
-    const auth = await getSupabaseServer().catch(()=>null);
-    const user = auth ? (await auth.auth.getUser()).data.user : null;
-    if (user?.email && user.email.toLowerCase() !== email) return NextResponse.json({ error:"Use o e-mail da sua conta para associar o pedido corretamente." }, { status:400 });
+
     const { data, error } = await supabase.rpc("create_order_from_cart", { p_customer_id:user?.id ?? null, p_customer_email:email, p_shipping_address:{recipient,postal_code:postalCode,street,number,complement:String(body.complement??""),city,state,country:"BR"}, p_items:cleanItems });
     if(error) throw error;
     const order = data?.[0]; if(!order) throw new Error("Não foi possível reservar os itens.");
