@@ -9,9 +9,11 @@ O aplicativo inicia o Google OAuth com Supabase Auth e troca o código de retorn
 3. No Google Cloud, cadastre como URI de redirecionamento autorizada: `https://qhemctghlsvfakybuglr.supabase.co/auth/v1/callback`.
 4. No Supabase, configure **Site URL** e **Additional Redirect URLs** com os endereços locais e de produção da aplicação, incluindo `/auth/callback`.
 
-## Código por e-mail
+## Cadastro e login de clientes
 
-O fluxo de código de seis dígitos usa Supabase Auth (`signInWithOtp` / `verifyOtp`). Não há um plugin de ChatGPT apropriado para entregar OTP de uma aplicação; plugins de Gmail/caixa postal atuam na caixa do usuário e não no envio de autenticação do site. Para testes, o SMTP padrão do Supabase só envia a endereços autorizados da equipe e tem limites baixos. Para usuários externos, configure SMTP transacional (por exemplo Resend, Postmark ou AWS SES) em **Authentication → Emails → SMTP Settings**. Verifique e autentique o domínio de envio antes de usar.
+O cadastro por e-mail usa senha (mínimo de 8 caracteres) e coleta nome, telefone e endereço de entrega. Com a confirmação de cadastro habilitada, o Supabase envia um código de seis dígitos; a tela o valida antes de permitir o login. O endereço e telefone informados ficam associados aos metadados da conta no Supabase Auth; o checkout exige sessão autenticada e usa o e-mail confirmado da própria sessão. O login Google continua disponível.
+
+Para usuários externos, configure SMTP transacional (por exemplo Resend, Postmark ou AWS SES) em **Authentication → Emails → SMTP Settings** e ajuste o modelo **Confirm signup** para exibir `{{ .Token }}`. Verifique e autentique o domínio de envio antes de usar. O SMTP padrão do Supabase é limitado e não é adequado para entrega ampla.
 
 ## Primeira conta administrativa
 
