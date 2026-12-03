@@ -1,0 +1,5 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseServer } from "@/lib/supabase/server";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { hasExpectedOrigin } from "@/lib/security/origin";
+export async function POST(req:NextRequest){try{if(!hasExpectedOrigin(req))return NextResponse.json({error:"Origem não permitida."},{status:403});const db=await getSupabaseServer();const {data:{user}}=await db.auth.getUser();const owner=process.env.STORE_OWNER_EMAIL?.trim().toLowerCase();if(!user?.email||!user.email_confirmed_at||!owner||user.email.toLowerCase()!==owner)return NextResponse.json({error:"Use a conta de responsável verificada configurada para esta loja."},{status:403});if(user.app_metadata?.store_role==="admin")return NextResponse.json({ok:true});const admin=getSupabaseAdmin();const {error}=await admin.auth.admin.updateUserById(user.id,{app_metadata:{...user.app_metadata,store_role:"admin"}});if(error)throw error;return NextResponse.json({ok:true});}catch{return NextResponse.json({error:"Não foi possível ativar o acesso administrativo."},{status:503});}}
